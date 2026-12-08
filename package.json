@@ -1,0 +1,16 @@
+{
+  "name": "cosmic-ecosystem-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "宇宙生態研究所 ～ワシらが地球を作り直すんじゃ！～｜生態系パズル",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node -c server.js",
+    "lint": "node -c server.js && node -c viewport.js && node -c story/stills.js && node -c audio/sound.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

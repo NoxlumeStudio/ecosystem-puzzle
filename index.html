@@ -1,20 +1,255 @@
 <!doctype html>
-<html lang="ja">
+<html lang="ja" data-game-view="title">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>宇宙生態研究所 ～ワシが地球を作り直すんじゃ！～｜生態系パズル</title>
+<meta name="theme-color" content="#f7e8bc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="宇宙生態研究所">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/web/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/web/icon-192.png">
+<title>宇宙生態研究所 ～ワシらが地球を作り直すんじゃ！～｜生態系パズル</title>
 <style>
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#f7e8bc}
-#gameViewport{position:absolute;box-sizing:border-box;overflow:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
-html[data-viewport-mode="desktop"] #gameViewport{padding:0}
-#gameScreen{position:absolute;display:block;border:0;margin:0;transform-origin:0 0}
-#gameScreen[hidden],#orientationNotice[hidden]{display:none!important}
-#orientationNotice{position:absolute;inset:0;display:grid;place-items:center;box-sizing:border-box;margin:0;padding:24px;color:#49381f;font:16px/1.6 system-ui,sans-serif;text-align:center}
+:root{
+ --fs-safe-top:env(safe-area-inset-top,0px);
+ --fs-safe-right:env(safe-area-inset-right,0px);
+ --fs-safe-bottom:env(safe-area-inset-bottom,0px);
+ --fs-safe-left:env(safe-area-inset-left,0px);
+}
+html,body{
+ margin:0;
+ width:100%;
+ height:100%;
+ overflow:hidden;
+ background:#f7e8bc;
+ color:#49381f;
+ font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif;
+ -webkit-tap-highlight-color:transparent;
+ transition:background-color .22s ease;
+}
+html[data-game-view="title"]:not([data-viewport-mode="portrait"]),
+html[data-game-view="title"]:not([data-viewport-mode="portrait"]) body{
+ background:#2b1f13;
+ background-image:radial-gradient(circle at 50% 45%,#413120 0%,#23180e 100%);
+}
+#gameViewport{
+ position:absolute;
+ box-sizing:border-box;
+ overflow:hidden;
+ padding:var(--fs-safe-top) var(--fs-safe-right) var(--fs-safe-bottom) var(--fs-safe-left);
+}
+#gameScreen{
+ position:absolute;
+ display:block;
+ border:0;
+ margin:0;
+ transform-origin:0 0;
+ background:transparent;
+}
+#gameScreen[hidden],#orientationNotice[hidden],#fullscreenBtn[hidden],#fullscreenHint[hidden]{display:none!important}
+#orientationNotice{
+ position:absolute;
+ inset:0;
+ display:grid;
+ place-items:center;
+ box-sizing:border-box;
+ margin:0;
+ padding:24px;
+ text-align:center;
+ background:#f7e8bc;
+}
+.orientation-card{
+ max-width:340px;
+ padding:22px 24px;
+ border:2px solid #b89a65;
+ border-radius:18px;
+ background:linear-gradient(160deg,#fff9e8 0%,#f4e0b3 100%);
+ box-shadow:0 10px 28px rgba(58,42,16,.22),inset 0 1px 0 #fffdf4;
+ color:#44331e;
+}
+.orientation-icon{
+ width:44px;
+ height:44px;
+ margin:0 auto 10px;
+ display:block;
+ color:#4b7650;
+}
+.orientation-title{
+ margin:0 0 6px;
+ font-size:18px;
+ font-weight:800;
+ line-height:1.45;
+}
+.orientation-sub{
+ margin:0;
+ font-size:13px;
+ font-weight:600;
+ color:#6c5636;
+ line-height:1.55;
+}
+
+/* Prominent botanical-themed Fullscreen toggle button (always unscaled & legible). */
+#fullscreenBtn{
+ position:absolute;
+ top:calc(var(--fs-safe-top) + 12px);
+ right:calc(var(--fs-safe-right) + 28px);
+ z-index:200;
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:8px;
+ min-height:46px;
+ padding:0 18px;
+ border:2px solid #ecc970;
+ border-radius:999px;
+ background:linear-gradient(180deg,#395e3f 0%,#26432b 100%);
+ color:#fffaf0;
+ font-family:inherit;
+ font-size:14px;
+ font-weight:800;
+ letter-spacing:.05em;
+ line-height:1;
+ white-space:nowrap;
+ cursor:pointer;
+ touch-action:manipulation;
+ user-select:none;
+ box-shadow:0 5px 16px rgba(20,14,6,.42),0 0 0 2px rgba(34,24,12,.38),inset 0 1px 0 rgba(255,250,224,.28);
+ transition:background .16s ease,border-color .16s ease,transform .14s ease,box-shadow .16s ease;
+}
+#fullscreenBtn:hover{
+ background:linear-gradient(180deg,#446e4b 0%,#2e5034 100%);
+ border-color:#f6da8a;
+ transform:translateY(-1px);
+ box-shadow:0 7px 20px rgba(20,14,6,.48),0 0 0 2px rgba(246,218,138,.45),inset 0 1px 0 rgba(255,252,232,.35);
+}
+#fullscreenBtn:active{
+ transform:translateY(0);
+ box-shadow:0 2px 8px rgba(20,14,6,.42),inset 0 2px 4px rgba(14,24,14,.35);
+}
+#fullscreenBtn:focus{outline:none}
+#fullscreenBtn:focus-visible{
+ outline:3px solid #fff4c4;
+ outline-offset:3px;
+ box-shadow:0 0 0 6px rgba(34,24,12,.75),0 6px 18px rgba(20,14,6,.45);
+}
+#fullscreenBtn[aria-pressed="true"]{
+ background:linear-gradient(180deg,#6c461f 0%,#492d11 100%);
+ border-color:#f3cf76;
+ color:#fffaf0;
+}
+#fullscreenBtn[aria-pressed="true"]:hover{
+ background:linear-gradient(180deg,#7c5226 0%,#563616 100%);
+ border-color:#fae09a;
+}
+#fullscreenBtn .fs-icon{
+ width:18px;
+ height:18px;
+ flex:none;
+ display:block;
+}
+#fullscreenBtn .fs-icon[hidden]{display:none!important}
+html[data-game-view="game"] #fullscreenBtn{
+ min-height:36px;
+ height:36px;
+ padding:0 13px;
+ gap:6px;
+ font-size:12.5px;
+ letter-spacing:.04em;
+ box-shadow:0 3px 10px rgba(42,30,12,.28),0 0 0 1.5px rgba(255,248,224,.72),inset 0 1px 0 rgba(255,250,224,.25);
+}
+html[data-game-view="game"] #fullscreenBtn .fs-icon{
+ width:16px;
+ height:16px;
+}
+@media(pointer:coarse),(max-width:950px),(max-height:540px){
+ #fullscreenBtn{
+  top:calc(var(--fs-safe-top) + 10px);
+  right:calc(var(--fs-safe-right) + 12px);
+  min-height:46px;
+  padding:0 16px;
+  font-size:13.5px;
+ }
+ html[data-game-view="game"] #fullscreenBtn{
+  min-height:40px;
+  height:40px;
+  padding:0 13px;
+  font-size:12px;
+ }
+}
+@media(max-height:430px){
+ #fullscreenBtn{
+  top:calc(var(--fs-safe-top) + 8px);
+  right:calc(var(--fs-safe-right) + 10px);
+  min-height:44px;
+  padding:0 14px;
+  font-size:13px;
+ }
+ html[data-game-view="game"] #fullscreenBtn{
+  min-height:36px;
+  height:36px;
+  padding:0 11px;
+  font-size:11.5px;
+ }
+}
+
+/* Non-blocking fallback notice for unsupported browsers (e.g. iPhone Safari). */
+#fullscreenHint{
+ position:absolute;
+ top:calc(var(--fs-safe-top) + 64px);
+ right:calc(var(--fs-safe-right) + 14px);
+ z-index:210;
+ max-width:min(330px,calc(100% - 28px));
+ margin:0;
+ padding:11px 14px;
+ border:2px solid #b89a65;
+ border-radius:14px;
+ background:linear-gradient(160deg,#fff9e8 0%,#f5e3b8 100%);
+ color:#44331e;
+ font-size:12.5px;
+ font-weight:700;
+ line-height:1.55;
+ box-shadow:0 10px 26px rgba(24,16,8,.38),inset 0 1px 0 #fffdf4;
+ cursor:pointer;
+}
+@media(prefers-reduced-motion:reduce){
+ html,body,#fullscreenBtn{transition:none}
+}
 </style>
 </head>
 <body>
-<div id="gameViewport"><iframe id="gameScreen" title="宇宙生態研究所のゲーム画面" data-src="game.html"></iframe><p id="orientationNotice" role="status" hidden>横画面にしてプレイしてください</p></div>
+<div id="gameViewport">
+ <iframe id="gameScreen" title="宇宙生態研究所のゲーム画面" data-src="game.html" allow="fullscreen" allowfullscreen></iframe>
+ <div id="orientationNotice" role="status" hidden>
+  <div class="orientation-card">
+   <svg class="orientation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="3" y="6" width="18" height="12" rx="2"></rect>
+    <path d="M16 3l3 3-3 3"></path>
+    <path d="M8 21l-3-3 3-3"></path>
+   </svg>
+   <p class="orientation-title">横画面にしてプレイしてください</p>
+   <p class="orientation-sub">端末を横向きにすると、ゲーム画面全体が見やすく表示されます。</p>
+  </div>
+ </div>
+ <button id="fullscreenBtn" type="button" aria-pressed="false" aria-label="全画面表示に切り替え (FULLSCREEN)" title="全画面表示に切り替え">
+  <svg class="fs-icon fs-icon-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+   <polyline points="15 3 21 3 21 9"></polyline>
+   <polyline points="9 21 3 21 3 15"></polyline>
+   <line x1="21" y1="3" x2="14" y2="10"></line>
+   <line x1="3" y1="21" x2="10" y2="14"></line>
+  </svg>
+  <svg class="fs-icon fs-icon-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+   <polyline points="4 14 10 14 10 20"></polyline>
+   <polyline points="20 10 14 10 14 4"></polyline>
+   <line x1="14" y1="10" x2="21" y2="3"></line>
+   <line x1="3" y1="21" x2="10" y2="14"></line>
+  </svg>
+  <span id="fullscreenLabel">FULLSCREEN</span>
+ </button>
+ <p id="fullscreenHint" role="status" aria-live="polite" hidden></p>
+</div>
 <noscript>このゲームを遊ぶにはJavaScriptを有効にしてください。</noscript>
 <script src="viewport.js"></script>
 </body>
