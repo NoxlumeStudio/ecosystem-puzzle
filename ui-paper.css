@@ -305,7 +305,7 @@ header .subtle{font-family:var(--ui-font)}
 @media(min-width:1101px){
  body::before{content:none}
  header{height:64px;padding-block:0}
- header>div:first-child{padding-left:clamp(140px,12vw,230px);padding-right:calc(220px + var(--fs-reserve,0px));transform:none;gap:18px;align-items:center}
+ header>div:first-child{padding-left:clamp(140px,12vw,230px);padding-right:260px;transform:none;gap:18px;align-items:center}
  header h1{font-size:clamp(32px,2.8vw,44px);line-height:1.2;white-space:nowrap}
  header .subtle{font-size:16px;font-weight:600}
  #desktopTopbar{display:grid;grid-template-columns:minmax(0,1.5fr) max-content minmax(0,1fr);column-gap:24px;align-items:center;transform:none}
@@ -412,14 +412,17 @@ body.event-still-open{overflow:hidden}
 #board .cell .sprite{display:block;object-position:center}
 
 /* Warm botanical paper sound dock & volume settings popover. */
-#audioDock{position:fixed;top:17px;right:calc(104px + var(--fs-reserve,0px));z-index:1100;display:inline-flex;align-items:center;gap:6px}
-body.event-still-open #audioDock{right:calc(16px + var(--fs-reserve,0px))}
+#audioDock{position:fixed;top:17px;right:104px;z-index:1100;display:inline-flex;align-items:center;gap:6px}
+body.event-still-open #audioDock{right:16px}
 #audioDock button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;height:32px;padding:0 10px;border:1px solid #b89a65;border-radius:9px;background:#efddb4eb;color:#49381f;font-family:var(--ui-font);font-size:13px;font-weight:600;line-height:1;box-shadow:0 2px 5px #4a35191f;cursor:pointer;transition:background .15s,transform .15s,border-color .15s}
 #audioDock button:hover:not(:disabled){background:#f7e9c7;border-color:#9b7a42;transform:translateY(-1px)}
-#audioDock #soundQuickMute{min-width:34px;padding:0 8px}
+#audioDock #soundQuickMute,#audioDock #inGameFullscreenBtn{min-width:34px;padding:0 8px}
+#audioDock #inGameFullscreenBtn[hidden]{display:none!important}
 #audioDock button[aria-pressed="true"]{background:#dfd0aa;color:#786548;border-color:#9e885d}
+#audioDock #inGameFullscreenBtn[aria-pressed="true"]{background:#e6d3a5eb;color:#49381f;border-color:#9b7b46}
 #audioDock button[aria-expanded="true"]{background:#e6d09c;border-color:#8a6834;box-shadow:inset 0 1px 2px #5d452028}
 #audioDock .audio-icon{width:15px;height:15px;display:inline-block;flex:none}
+#audioDock .audio-icon[hidden]{display:none!important}
 #audioPanel[hidden]{display:none!important}
 #audioPanel{position:fixed;top:56px;right:16px;z-index:1110;width:308px;max-width:calc(100vw - 24px);padding:14px 16px;border:2px solid #b89a65;border-radius:14px;background:#fcf1d4;background-image:linear-gradient(155deg,#fff8e5 0%,#f5e3b8 100%);color:#44331e;box-shadow:0 10px 28px #3a2a1242,inset 0 1px 0 #fffdf4;font-family:var(--ui-font);font-size:14px;line-height:1.5}
 .audio-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;margin-bottom:10px;border-bottom:1px dashed #c8ad7a}

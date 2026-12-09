@@ -476,7 +476,7 @@ main[data-mode="placement"] #board .cell.allowed:focus-visible{outline:3px solid
  #desktopTopbar #stageMission{top:calc(50% + 2px);bottom:auto;z-index:24;font-size:13px;font-weight:700;line-height:16px;white-space:nowrap}
 }
 </style><style>
-header{position:relative}#restartGame{position:absolute;right:calc(16px + var(--fs-reserve,0px));top:17px;height:32px;min-height:32px;padding:0 12px;font-size:13px;font-weight:600;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+header{position:relative}#restartGame{position:absolute;right:16px;top:17px;height:32px;min-height:32px;padding:0 12px;font-size:13px;font-weight:600;line-height:1;display:inline-flex;align-items:center;justify-content:center}
 /* A single bright expanding ring points to the current operating area. */
 @keyframes board-guide-light{0%,100%{opacity:.5}50%{opacity:1}}
 @keyframes operation-guide-ring{0%{transform:scale(1);opacity:1}85%{transform:scale(1.055);opacity:.4}100%{transform:scale(1.075);opacity:0}}
@@ -532,7 +532,7 @@ header{position:relative}#restartGame{position:absolute;right:calc(16px + var(--
  </details>
 </aside>
 </main><aside id="placementBubble" role="status" aria-live="polite" hidden><strong id="placementBubbleTitle"></strong><p id="placementBubbleText"></p><button id="closePlacementBubble" type="button">閉じる</button></aside>
-<div id="audioDock" aria-label="音声操作"><button id="soundQuickMute" type="button" aria-pressed="false" aria-label="音声のミュート切替" title="ミュート切替"><svg class="audio-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path class="audio-wave" d="M15.5 8.5a5 5 0 0 1 0 7"></path><path class="audio-wave" d="M19 5.5a9.5 9.5 0 0 1 0 13"></path><line class="audio-slash" x1="22" y1="9" x2="16" y2="15" hidden></line><line class="audio-slash" x1="16" y1="9" x2="22" y2="15" hidden></line></svg></button><button id="soundSettingsBtn" type="button" aria-expanded="false" aria-controls="audioPanel" title="BGM・効果音の音量設定">♪ 音量</button></div>
+<div id="audioDock" aria-label="画面・音声操作"><button id="inGameFullscreenBtn" type="button" aria-pressed="false" aria-label="全画面表示に切り替え (FULLSCREEN)" title="全画面表示に切り替え"><svg class="audio-icon fs-icon-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg><svg class="audio-icon fs-icon-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg></button><button id="soundQuickMute" type="button" aria-pressed="false" aria-label="音声のミュート切替" title="ミュート切替"><svg class="audio-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path class="audio-wave" d="M15.5 8.5a5 5 0 0 1 0 7"></path><path class="audio-wave" d="M19 5.5a9.5 9.5 0 0 1 0 13"></path><line class="audio-slash" x1="22" y1="9" x2="16" y2="15" hidden></line><line class="audio-slash" x1="16" y1="9" x2="22" y2="15" hidden></line></svg></button><button id="soundSettingsBtn" type="button" aria-expanded="false" aria-controls="audioPanel" title="BGM・効果音の音量設定">♪ 音量</button></div>
 <aside id="audioPanel" role="dialog" aria-label="音量設定" hidden>
  <div class="audio-panel-head"><strong>♪ 音量設定</strong><button id="audioPanelClose" class="audio-panel-close" type="button">閉じる</button></div>
  <p class="audio-now-playing"><span class="audio-note-dot" aria-hidden="true">♪</span><span id="audioThemeLabel">研究室のワルツ</span></p>
@@ -3173,17 +3173,67 @@ function notifyParentView(){
   window.parent.postMessage({type:'ecosystem:view',view:titleActive?'title':'game'},targetOrigin);
  }catch(_){}
 }
+function syncInGameFullscreenBtn(active,hideInGameFs=false){
+ if(typeof document==='undefined')return;
+ const isFs=Boolean(active);
+ if(document.documentElement)document.documentElement.dataset.fullscreen=isFs?'true':'false';
+ const btn=$('inGameFullscreenBtn');
+ if(!btn)return;
+ btn.hidden=Boolean(hideInGameFs);
+ btn.setAttribute('aria-pressed',String(isFs));
+ btn.setAttribute('aria-label',isFs?'全画面表示を解除 (EXIT FULLSCREEN)':'全画面表示に切り替え (FULLSCREEN)');
+ btn.title=isFs?'全画面表示を解除':'全画面表示に切り替え';
+ const enterIcon=btn.querySelector('.fs-icon-enter');
+ const exitIcon=btn.querySelector('.fs-icon-exit');
+ if(enterIcon)enterIcon.hidden=isFs;
+ if(exitIcon)exitIcon.hidden=!isFs;
+}
+function toggleInGameFullscreen(){
+ try{
+  if(window.parent&&window.parent!==window&&typeof window.parent.EcosystemViewport?.toggleFullscreen==='function'){
+   window.parent.EcosystemViewport.toggleFullscreen();
+   return;
+  }
+ }catch(_){}
+ if(typeof document==='undefined')return;
+ const active=Boolean(document.fullscreenElement||document.webkitFullscreenElement||document.mozFullScreenElement||document.msFullscreenElement);
+ try{
+  if(active){
+   const exitFn=document.exitFullscreen||document.webkitExitFullscreen||document.mozCancelFullScreen||document.msExitFullscreen;
+   if(typeof exitFn==='function')Promise.resolve(exitFn.call(document)).catch(()=>{});
+  }else{
+   const el=document.documentElement;
+   const reqFn=el&&(el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen||el.msRequestFullscreen);
+   if(typeof reqFn==='function')Promise.resolve(reqFn.call(el)).catch(()=>{});
+  }
+ }catch(_){}
+}
 if(typeof window!=='undefined'){
  window.addEventListener('message',ev=>{
   if(ev.source!==window.parent)return;
   const data=ev.data;
   if(!data||data.type!=='ecosystem:viewport')return;
-  if(typeof document!=='undefined'&&document.documentElement){
-   const px=Math.max(0,Number(data.fsReserve)||0);
-   document.documentElement.style.setProperty('--fs-reserve',`${px}px`);
-   document.documentElement.dataset.fullscreen=data.fullscreen?'true':'false';
-  }
+  syncInGameFullscreenBtn(Boolean(data.fullscreen),Boolean(data.hideInGameFs));
  });
+ if(typeof document!=='undefined'){
+  const fsBtn=$('inGameFullscreenBtn');
+  if(fsBtn)fsBtn.addEventListener('click',toggleInGameFullscreen);
+  const syncOwnFs=()=>{
+   try{
+    if(window.parent&&window.parent!==window&&typeof window.parent.EcosystemViewport?.getState==='function'){
+     const st=window.parent.EcosystemViewport.getState();
+     syncInGameFullscreenBtn(Boolean(st.fullscreen),Boolean(st.hideInGameFs));
+     return;
+    }
+   }catch(_){}
+   const active=Boolean(document.fullscreenElement||document.webkitFullscreenElement||document.mozFullScreenElement||document.msFullscreenElement);
+   syncInGameFullscreenBtn(active,false);
+  };
+  ['fullscreenchange','webkitfullscreenchange','mozfullscreenchange','MSFullscreenChange'].forEach(ev=>{
+   document.addEventListener(ev,syncOwnFs);
+  });
+  syncOwnFs();
+ }
 }
 function renderTitleScreen(){
  if(typeof document==='undefined'||!$('titleScreen'))return;

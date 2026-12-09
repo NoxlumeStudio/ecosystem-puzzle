@@ -35,6 +35,11 @@ html[data-game-view="title"]:not([data-viewport-mode="portrait"]) body{
  background:#2b1f13;
  background-image:radial-gradient(circle at 50% 45%,#413120 0%,#23180e 100%);
 }
+html[data-game-view="game"]:not([data-viewport-mode="portrait"]),
+html[data-game-view="game"]:not([data-viewport-mode="portrait"]) body{
+ background:#f4e5bc;
+ background-image:linear-gradient(180deg,#dde9d7 0%,#f5e7bf 14%,#f4e4b7 78%,#b9cc6d 100%);
+}
 #gameViewport{
  position:absolute;
  box-sizing:border-box;
@@ -176,47 +181,9 @@ html[data-game-view="game"] #fullscreenBtn .fs-recommend{
  display:none;
 }
 
-/* During gameplay: blend calmly into the warm paper header alongside Sound & Restart. */
+/* During gameplay, fullscreen toggle lives inside the in-game audio dock so no extra outer space is reserved. */
 html[data-game-view="game"] #fullscreenBtn{
- min-height:32px;
- height:32px;
- padding:0 11px;
- gap:5px;
- border:1px solid #b89a65;
- border-radius:9px;
- background:#efddb4e6;
- color:#49381f;
- font-size:12px;
- font-weight:700;
- letter-spacing:.03em;
- opacity:.88;
- animation:none;
- box-shadow:0 2px 5px rgba(74,53,25,.12);
-}
-html[data-game-view="game"] #fullscreenBtn:hover,
-html[data-game-view="game"] #fullscreenBtn:focus-visible{
- background:#f7e9c7;
- border-color:#9b7a42;
- color:#3b2a14;
- opacity:1;
- box-shadow:0 3px 8px rgba(74,53,25,.18);
-}
-html[data-game-view="game"] #fullscreenBtn:focus-visible{
- outline:2px solid #8a6834;
- outline-offset:2px;
-}
-html[data-game-view="game"] #fullscreenBtn[aria-pressed="true"]{
- background:#e6d3a5eb;
- border-color:#9b7b46;
- color:#49381f;
-}
-html[data-game-view="game"] #fullscreenBtn[aria-pressed="true"]:hover{
- background:#f2e2b8;
- border-color:#846331;
-}
-html[data-game-view="game"] #fullscreenBtn .fs-icon{
- width:14px;
- height:14px;
+ display:none!important;
 }
 @media(pointer:coarse),(max-width:950px),(max-height:540px){
  #fullscreenBtn{
@@ -226,13 +193,6 @@ html[data-game-view="game"] #fullscreenBtn .fs-icon{
   padding:0 14px;
   font-size:13.5px;
  }
- html[data-game-view="game"] #fullscreenBtn{
-  min-height:36px;
-  height:36px;
-  padding:0 11px;
-  font-size:11.5px;
-  opacity:.92;
- }
 }
 @media(max-height:430px){
  #fullscreenBtn{
@@ -241,12 +201,6 @@ html[data-game-view="game"] #fullscreenBtn .fs-icon{
   min-height:44px;
   padding:0 13px;
   font-size:13px;
- }
- html[data-game-view="game"] #fullscreenBtn{
-  min-height:34px;
-  height:34px;
-  padding:0 10px;
-  font-size:11px;
  }
 }
 
