@@ -7,8 +7,9 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node -c server.js",
-    "lint": "node -c server.js && node -c viewport.js && node -c story/stills.js && node -c audio/sound.js"
+    "pwa:sync": "node scripts/update-pwa-manifest.mjs",
+    "build": "node scripts/update-pwa-manifest.mjs && node -c server.js && node -c sw.js && node -c pwa.js",
+    "lint": "node -c server.js && node -c viewport.js && node -c pwa.js && node -c sw.js && node -c story/stills.js && node -c audio/sound.js"
   },
   "dependencies": {
     "express": "^4.21.2"

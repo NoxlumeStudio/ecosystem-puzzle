@@ -886,7 +886,7 @@
 
     function playSe(kind, meta = {}, retried = false) {
       if (!unlocked) return;
-      if (ctx && ctx.state === 'suspended') {
+      if (ctx && ctx.state !== 'running') {
         if (retried) return;
         ctx.resume().then(() => {
           if (ctx.state !== 'running') return;
@@ -1253,7 +1253,14 @@
       if (!visible) {
         if (ctx.state === 'running') ctx.suspend().catch(() => {});
       } else {
-        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        if (ctx.state !== 'running') {
+          ctx.resume().then(() => {
+            if (ctx && ctx.state === 'running') {
+              applyGains(false);
+              if (!activeTrack) startTrack(desiredTheme);
+            }
+          }).catch(() => {});
+        }
       }
     }
 

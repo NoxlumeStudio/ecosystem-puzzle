@@ -528,7 +528,7 @@ header{position:relative}#restartGame{position:absolute;right:16px;top:17px;heig
  <section data-info-panel="hint" hidden><h2>💡 困ったときのヒント</h2><div id="hintPanel"></div></section>
  <section data-info-panel="history" hidden><h2>行動履歴</h2><label for="logTurn">見るターン</label><select id="logTurn"><option value="all">全ターン</option></select><div id="log" class="log"></div></section>
  <section data-info-panel="records" hidden><details id="researchRecords" open><summary>研究記録・会話を読む</summary><p id="storySaveStatus" class="subtle"></p><label for="recordsScope" class="subtle">表示する記録</label><select id="recordsScope"><option value="current">現在のステージと章</option><option value="all">全章の既読会話</option></select><div id="recordList"></div></details></section>
- <section data-info-panel="rules" hidden><div id="stageInfo" class="stage-info"></div><div class="rules-actions"><button id="returnToTitle" type="button" title="現在の進行と配置を保存してタイトル画面へ戻ります">タイトルへ戻る</button><button id="replayOperationGuide" type="button" hidden>操作ガイドをもう一度見る</button></div><details><summary>全生物のルール</summary><div id="rules" class="rules"></div></details></section>
+ <section data-info-panel="rules" hidden><div id="stageInfo" class="stage-info"></div><div class="rules-actions"><button id="returnToTitle" type="button" title="現在の進行と配置を保存してタイトル画面へ戻ります">タイトルへ戻る</button><button id="replayOperationGuide" type="button" hidden>操作ガイドをもう一度見る</button></div><details id="saveTransferDetails" class="save-transfer"><summary>💾 セーブデータの保存・引き継ぎ</summary><p class="subtle">進行状況・既読会話・音量設定をファイルに書き出し／復元できます。ブラウザ版とホーム画面アプリ（特にiPhone）間での引き継ぎにも使えます。</p><div class="save-transfer-actions"><button id="exportSaveBtn" type="button">書き出し（保存）</button><button id="importSaveBtn" type="button">読み込み（復元）</button><input id="importSaveFile" type="file" accept=".json,application/json" hidden></div><p id="saveTransferStatus" class="subtle" role="status" aria-live="polite"></p></details><details><summary>全生物のルール</summary><div id="rules" class="rules"></div></details></section>
  </details>
 </aside>
 </main><aside id="placementBubble" role="status" aria-live="polite" hidden><strong id="placementBubbleTitle"></strong><p id="placementBubbleText"></p><button id="closePlacementBubble" type="button">閉じる</button></aside>
@@ -2866,7 +2866,7 @@ const playback=createPlaybackController({
  schedule:(fn,ms)=>setTimeout(fn,ms),unschedule:id=>clearTimeout(id),
  duration:r=>(!r?50:r.kind==='hunger'?90:['flower-wait','seed-held','idle'].includes(r.kind)?330:r.kind==='predation'?440:500)/playbackSettings.value.speed,
  onFrame:(frame,index,trace)=>{presentationBefore=index<=0?trace.before:trace.frames[index-1].state;presentationState=frame.state;presentationRecord=frame.record;if(typeof document!=='undefined'){render();animateObservedEvent(frame.record,presentationBefore);}},
- onEnd:()=>{presentationState=null;presentationRecord=null;replaying=false;if(typeof document!=='undefined')render();const outcome=pendingOutcome;pendingOutcome=null;if(outcome){stopAutoExperiment();audio.playSe(outcome.status==='won'?'win':'lose');if(outcome.status==='won')celebrateStageClear(outcome.stage,outcome.isNewClear);story.outcome(outcome.stage,outcome.status);}else continueAutoExperiment();}
+ onEnd:()=>{presentationState=null;presentationRecord=null;replaying=false;if(typeof document!=='undefined')render();const outcome=pendingOutcome;pendingOutcome=null;if(outcome){stopAutoExperiment();audio.playSe(outcome.status==='won'?'win':'lose');if(outcome.status==='won'){celebrateStageClear(outcome.stage,outcome.isNewClear);notifySafeUpdatePoint();}story.outcome(outcome.stage,outcome.status);}else continueAutoExperiment();}
 });
 function viewedState(){return eventReview?.state||presentationState||ui.state;}
 let experimentAuto=false,experimentTimer=null;
@@ -2888,7 +2888,7 @@ function stepWithPresentation(){
  if(ui.state.status==='won')story.progress.recordClear(st.id);
  if(ui.state.status!=='running')pendingOutcome={stage:st,status:ui.state.status,isNewClear:ui.state.status==='won'&&!wasCleared};
  if(playbackSettings.value.enabled)playback.start(trace);
- else{render();const outcome=pendingOutcome;pendingOutcome=null;if(outcome){audio.playSe(outcome.status==='won'?'win':'lose');if(outcome.status==='won')celebrateStageClear(outcome.stage,outcome.isNewClear);story.outcome(outcome.stage,outcome.status);}}
+ else{render();const outcome=pendingOutcome;pendingOutcome=null;if(outcome){audio.playSe(outcome.status==='won'?'win':'lose');if(outcome.status==='won'){celebrateStageClear(outcome.stage,outcome.isNewClear);notifySafeUpdatePoint();}story.outcome(outcome.stage,outcome.status);}}
 }
 function replayTurn(turn=ui.state.turn){
  if(story.active||!playbackSettings.value.enabled)return;const trace=ui.traces?.[turn];if(!trace)return;
@@ -3172,6 +3172,93 @@ function notifyParentView(){
   const targetOrigin=window.location&&window.location.origin&&window.location.origin!=='null'?window.location.origin:'*';
   window.parent.postMessage({type:'ecosystem:view',view:titleActive?'title':'game'},targetOrigin);
  }catch(_){}
+}
+function notifySafeUpdatePoint(){
+ if(typeof window==='undefined'||!window.parent||window.parent===window)return;
+ try{
+  const targetOrigin=window.location&&window.location.origin&&window.location.origin!=='null'?window.location.origin:'*';
+  window.parent.postMessage({type:'ecosystem:safe-update-point'},targetOrigin);
+ }catch(_){}
+}
+const SAVE_TRANSFER_KEYS=[PROGRESS_STORAGE_KEY,STORY_STORAGE_KEY,PLAYBACK_STORAGE_KEY,EcosystemAudio?.STORAGE_KEY||'ecosystem.audio.v2'];
+function exportSaveDataPayload(){
+ story.flush();
+ const storage=browserStoryStorage();
+ const data={};
+ if(storage){
+  for(const key of SAVE_TRANSFER_KEYS){
+   try{
+    const raw=storage.getItem(key);
+    if(raw!==null)data[key]=JSON.parse(raw);
+   }catch(_){}
+  }
+ }
+ return {appId:'cosmic-ecosystem-lab',exportSchema:1,exportedAt:new Date().toISOString(),keys:data};
+}
+function importSaveDataPayload(payload){
+ if(!payload||typeof payload!=='object'||payload.appId!=='cosmic-ecosystem-lab'||payload.exportSchema!==1||!payload.keys||typeof payload.keys!=='object'){
+  throw new Error('対応していないセーブデータ形式です。');
+ }
+ const progressData=payload.keys[PROGRESS_STORAGE_KEY];
+ if(progressData&&!([1,2].includes(progressData.schema)&&Array.isArray(progressData.cleared))){
+  throw new Error('進行データの形式が正しくありません。');
+ }
+ const storyData=payload.keys[STORY_STORAGE_KEY];
+ if(storyData&&!(storyData.schema===1&&typeof storyData.scenarioVersion==='string'&&Array.isArray(storyData.read))){
+  throw new Error('会話履歴データの形式が正しくありません。');
+ }
+ const storage=browserStoryStorage();
+ if(!storage)throw new Error('このブラウザでは保存領域に書き込めませんでした。');
+ let imported=0;
+ for(const key of SAVE_TRANSFER_KEYS){
+  if(Object.prototype.hasOwnProperty.call(payload.keys,key)&&payload.keys[key]!==null&&typeof payload.keys[key]==='object'){
+   storage.setItem(key,JSON.stringify(payload.keys[key]));
+   imported+=1;
+  }
+ }
+ if(!imported)throw new Error('復元できるセーブデータが見つかりませんでした。');
+ return imported;
+}
+function setupSaveDataTransfer(){
+ const exportBtn=$('exportSaveBtn'),importBtn=$('importSaveBtn'),fileInput=$('importSaveFile'),statusEl=$('saveTransferStatus');
+ if(!exportBtn||!importBtn||!fileInput)return;
+ const setStatus=(text,isError=false)=>{
+  if(!statusEl)return;
+  statusEl.textContent=text;
+  statusEl.style.color=isError?'#8c3818':'';
+ };
+ exportBtn.onclick=()=>{
+  try{
+   const payload=exportSaveDataPayload();
+   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+   const url=URL.createObjectURL(blob);
+   const a=document.createElement('a');
+   const stamp=new Date().toISOString().slice(0,10);
+   a.href=url;
+   a.download=`cosmic-ecosystem-save-${stamp}.json`;
+   document.body.appendChild(a);
+   a.click();
+   a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),1500);
+   setStatus('セーブデータをファイルに保存しました。');
+  }catch(e){
+   setStatus(e?.message||'セーブデータの書き出しに失敗しました。',true);
+  }
+ };
+ importBtn.onclick=()=>{fileInput.value='';fileInput.click();};
+ fileInput.onchange=async ()=>{
+  const file=fileInput.files?.[0];
+  if(!file)return;
+  try{
+   const text=await file.text();
+   const parsed=JSON.parse(text);
+   importSaveDataPayload(parsed);
+   setStatus('セーブデータを復元しました。再読み込みします…');
+   setTimeout(()=>window.location.reload(),650);
+  }catch(e){
+   setStatus(e?.message||'セーブデータの読み込みに失敗しました。',true);
+  }
+ };
 }
 function syncInGameFullscreenBtn(active,hideInGameFs=false){
  if(typeof document==='undefined')return;
@@ -3689,7 +3776,13 @@ if(typeof document!=='undefined'){
  document.addEventListener?.('scroll',positionPlacementBubble,true);
  $('replayOperationGuide').onclick=()=>{audio.playSe('hint');replayOperationGuide();};
  setupTitleScreen();
- if(typeof window!=='undefined')window.addEventListener?.('pagehide',()=>story.flush());
+ setupSaveDataTransfer();
+ if(typeof window!=='undefined'){
+  const flushOnSuspend=()=>{story.flush();audio.setVisible(false);};
+  window.addEventListener?.('pagehide',flushOnSuspend);
+  window.addEventListener?.('pageshow',()=>{audio.setVisible(!titleActive&&document.visibilityState==='visible');});
+ }
+ document.addEventListener?.('freeze',()=>{story.flush();audio.setVisible(false);});
  document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='hidden')story.flush();audio.setVisible(!titleActive&&document.visibilityState==='visible');});
  if(titleActive){
   render();
@@ -3701,5 +3794,5 @@ if(typeof document!=='undefined'){
  }
 }
 
-globalThis.Ecosystem={audio,detectCorruptedSave,hasSavedProgress,startNewGameFromTitle,continueGameFromTitle,returnToTitle,newlyFixedTypes,newlyPlaceableTypes,newSpeciesNotice,PLACEMENT_INTROS,speciesPlacementTip,placementGuidePlan,runExperimentToEnd,stopAutoExperiment,ST1_TRIAL_PIECES,st1GuidePlan,st1TrialObservation,createOperationGuide,OPERATION_GUIDE_TEXTS,operationGuide,replayOperationGuide,STAGE_MISSIONS,saveCurrentSession,restartFromBeginning,st15FlowerSlugs,st15FlowerFacts,renderSt15FlowerHistory,selectSt15Flower,selectSt15Slug,returnSt15History,flowerTrialNote,renderFlowerTrial,goalTrialNote,layoutSignature,sameExperimentLayout,renderExperimentGoal,experimentFinished,experimentGoalEvidence,goalOutcomeFacts,flowerOutcomeFacts,birthCandidateFacts,individualHistory,renderIndividualHistory,showAllExperimentHistory,goalGuide,renderGoalGuide,renderFailureContext,predatorSequence,renderPredatorOrder,renderSlugLineage,slugRole,placementEntries,deploymentStatus,foodPath,causalFocus,causalSummary,goalEvidence,observationDetail,showObservedEvent,closeObservedEvent,isShore,legalTarget,completePlacement,advanceWithFrames,createPlaybackController,createPlaybackSettings,PLAYBACK_STORAGE_KEY,flowerObservation,relatedEvidence,PROGRESS_STORAGE_KEY,createProgressStore,STORY_DATA,STORY_CHARACTERS,STORY_STORAGE_KEY,createStoryController,RULES,ACTION_PHASES,PHASE_LABELS,STAGE_HINTS,findIdentity,eventSummary,failureDetails,reproductionRules,cellAt,nearby,animals,SPECIES,STAGES,createInitial,advance,solveStage,conditions,count,newSession,startSession,stepSession,backSession,copy};
+globalThis.Ecosystem={audio,exportSaveDataPayload,importSaveDataPayload,detectCorruptedSave,hasSavedProgress,startNewGameFromTitle,continueGameFromTitle,returnToTitle,newlyFixedTypes,newlyPlaceableTypes,newSpeciesNotice,PLACEMENT_INTROS,speciesPlacementTip,placementGuidePlan,runExperimentToEnd,stopAutoExperiment,ST1_TRIAL_PIECES,st1GuidePlan,st1TrialObservation,createOperationGuide,OPERATION_GUIDE_TEXTS,operationGuide,replayOperationGuide,STAGE_MISSIONS,saveCurrentSession,restartFromBeginning,st15FlowerSlugs,st15FlowerFacts,renderSt15FlowerHistory,selectSt15Flower,selectSt15Slug,returnSt15History,flowerTrialNote,renderFlowerTrial,goalTrialNote,layoutSignature,sameExperimentLayout,renderExperimentGoal,experimentFinished,experimentGoalEvidence,goalOutcomeFacts,flowerOutcomeFacts,birthCandidateFacts,individualHistory,renderIndividualHistory,showAllExperimentHistory,goalGuide,renderGoalGuide,renderFailureContext,predatorSequence,renderPredatorOrder,renderSlugLineage,slugRole,placementEntries,deploymentStatus,foodPath,causalFocus,causalSummary,goalEvidence,observationDetail,showObservedEvent,closeObservedEvent,isShore,legalTarget,completePlacement,advanceWithFrames,createPlaybackController,createPlaybackSettings,PLAYBACK_STORAGE_KEY,flowerObservation,relatedEvidence,PROGRESS_STORAGE_KEY,createProgressStore,STORY_DATA,STORY_CHARACTERS,STORY_STORAGE_KEY,createStoryController,RULES,ACTION_PHASES,PHASE_LABELS,STAGE_HINTS,findIdentity,eventSummary,failureDetails,reproductionRules,cellAt,nearby,animals,SPECIES,STAGES,createInitial,advance,solveStage,conditions,count,newSession,startSession,stepSession,backSession,copy};
 </script></body></html>

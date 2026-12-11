@@ -11,6 +11,8 @@ const BLOCKED_PATHS = new Set([
   '/package.json',
   '/package-lock.json',
   '/metadata.json',
+  '/AGENTS.md',
+  '/README.md',
 ]);
 
 app.use((req, res, next) => {
@@ -18,9 +20,14 @@ app.use((req, res, next) => {
   if (
     BLOCKED_PATHS.has(normalized) ||
     normalized === '/node_modules' ||
-    normalized.startsWith('/node_modules/')
+    normalized.startsWith('/node_modules/') ||
+    normalized === '/scripts' ||
+    normalized.startsWith('/scripts/')
   ) {
     return res.status(404).end();
+  }
+  if (normalized === '/sw.js' || normalized === '/pwa-manifest.json' || normalized === '/manifest.webmanifest') {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   }
   next();
 });

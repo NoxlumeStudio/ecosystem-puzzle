@@ -451,10 +451,18 @@ body.event-still-open #audioDock{right:16px}
  #audioPanel{top:46px;right:10px}
 }
 
-/* Rules tab utility row (return to title & operation guide replay). */
+/* Rules tab utility row (return to title, operation guide replay & save transfer). */
 .rules-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 10px}
-#infoDrawer #returnToTitle,#infoDrawer #replayOperationGuide{margin:0;min-height:30px;padding:4px 10px;border:1px solid #b49158;border-image:none;border-radius:8px;background:#ecd59e;color:#49381f;font-size:var(--text-small);line-height:1.45;box-shadow:none}
-#infoDrawer #returnToTitle:hover:not(:disabled),#infoDrawer #replayOperationGuide:hover:not(:disabled){background:#f5e4b9;border-color:#9b7a42}
+#infoDrawer #returnToTitle,#infoDrawer #replayOperationGuide,#infoDrawer .save-transfer-actions button{margin:0;min-height:30px;padding:4px 10px;border:1px solid #b49158;border-image:none;border-radius:8px;background:#ecd59e;color:#49381f;font-size:var(--text-small);line-height:1.45;box-shadow:none}
+#infoDrawer #returnToTitle:hover:not(:disabled),#infoDrawer #replayOperationGuide:hover:not(:disabled),#infoDrawer .save-transfer-actions button:hover:not(:disabled){background:#f5e4b9;border-color:#9b7a42}
+#infoDrawer .save-transfer{margin:8px 0 10px;padding:6px 9px;border:1px dashed #c4a66e;border-radius:10px;background:#fff7e2aa}
+#infoDrawer .save-transfer>summary{font-size:var(--text-small);font-weight:700;color:#49351e;min-height:28px;padding:2px 0}
+#infoDrawer .save-transfer p{margin:6px 0}
+#infoDrawer .save-transfer-actions{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+/* Smartphone touch & overscroll hardening (preserves vertical scroll inside notebook panels). */
+html,body{overscroll-behavior:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#board,#inventory,#desktopControls button,#audioDock,#titleScreen{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#infoDrawer>[data-info-panel],#desktopControls{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 
 /* Title screen: presents the finished artwork untouched with 1:1 scaled transparent hit targets. */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

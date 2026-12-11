@@ -24,10 +24,13 @@ html,body{
  width:100%;
  height:100%;
  overflow:hidden;
+ overscroll-behavior:none;
+ touch-action:manipulation;
  background:#f7e8bc;
  color:#49381f;
  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif;
  -webkit-tap-highlight-color:transparent;
+ -webkit-touch-callout:none;
  transition:background-color .22s ease;
 }
 html[data-game-view="title"]:not([data-viewport-mode="portrait"]),
@@ -54,7 +57,7 @@ html[data-game-view="game"]:not([data-viewport-mode="portrait"]) body{
  transform-origin:0 0;
  background:transparent;
 }
-#gameScreen[hidden],#orientationNotice[hidden],#fullscreenBtn[hidden],#fullscreenHint[hidden]{display:none!important}
+#gameScreen[hidden],#orientationNotice[hidden],#fullscreenBtn[hidden],#fullscreenHint[hidden],#pwaInstallBtn[hidden],#pwaInstallModal[hidden],#pwaUpdateBanner[hidden],#pwaStatusToast[hidden]{display:none!important}
 #orientationNotice{
  position:absolute;
  inset:0;
@@ -223,8 +226,228 @@ html[data-game-view="game"] #fullscreenBtn{
  box-shadow:0 10px 26px rgba(24,16,8,.38),inset 0 1px 0 #fffdf4;
  cursor:pointer;
 }
+/* Harmonious botanical "Install as App" button (Title screen only, hidden in PWA standalone mode). */
+#pwaInstallBtn{
+ position:absolute;
+ top:calc(var(--fs-safe-top) + 12px);
+ left:calc(var(--fs-safe-left) + 28px);
+ z-index:200;
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:8px;
+ min-height:46px;
+ padding:0 16px;
+ border:2px solid #d4b06a;
+ border-radius:999px;
+ background:linear-gradient(180deg,#fff7df 0%,#eed8a4 100%);
+ color:#3e2a12;
+ font-family:inherit;
+ font-size:13.5px;
+ font-weight:800;
+ letter-spacing:.03em;
+ line-height:1;
+ white-space:nowrap;
+ cursor:pointer;
+ touch-action:manipulation;
+ user-select:none;
+ box-shadow:0 5px 16px rgba(20,14,6,.36),0 0 0 2px rgba(42,29,14,.25),inset 0 1px 0 rgba(255,253,242,.9);
+ transition:background .16s ease,border-color .16s ease,transform .14s ease,box-shadow .16s ease;
+}
+#pwaInstallBtn:hover{
+ background:linear-gradient(180deg,#fffbeb 0%,#f5e3b6 100%);
+ border-color:#e4c37b;
+ transform:translateY(-1px);
+ box-shadow:0 7px 20px rgba(20,14,6,.42),0 0 0 2px rgba(246,218,138,.4),inset 0 1px 0 #ffffff;
+}
+#pwaInstallBtn:active{
+ transform:translateY(0);
+ box-shadow:0 2px 8px rgba(20,14,6,.34),inset 0 2px 4px rgba(90,64,24,.18);
+}
+#pwaInstallBtn:focus{outline:none}
+#pwaInstallBtn:focus-visible{
+ outline:3px solid #fff4c4;
+ outline-offset:3px;
+ box-shadow:0 0 0 6px rgba(34,24,12,.75);
+}
+#pwaInstallBtn .pwa-icon{
+ width:17px;
+ height:17px;
+ flex:none;
+ display:block;
+}
+html[data-game-view="game"] #pwaInstallBtn,
+html[data-viewport-mode="portrait"] #pwaInstallBtn,
+html[data-viewport-mode="portrait"] #fullscreenBtn{
+ display:none!important;
+}
+@media(pointer:coarse),(max-width:950px),(max-height:540px){
+ #pwaInstallBtn{
+  top:calc(var(--fs-safe-top) + 10px);
+  left:calc(var(--fs-safe-left) + 12px);
+  min-height:44px;
+  padding:0 13px;
+  font-size:12.5px;
+ }
+}
+@media(max-height:430px){
+ #pwaInstallBtn{
+  top:calc(var(--fs-safe-top) + 8px);
+  left:calc(var(--fs-safe-left) + 10px);
+  min-height:42px;
+  padding:0 12px;
+  font-size:12px;
+ }
+}
+
+/* Warm botanical Install Guide Modal (for iOS Safari & non-Chromium browsers). */
+#pwaInstallModal{
+ position:fixed;
+ inset:0;
+ z-index:260;
+ display:grid;
+ place-items:center;
+ padding:16px;
+ background:rgba(24,18,12,.68);
+ backdrop-filter:blur(4px);
+ -webkit-backdrop-filter:blur(4px);
+}
+.pwa-modal-card{
+ width:min(440px,calc(100vw - 32px));
+ max-height:calc(100svh - 32px);
+ overflow:auto;
+ padding:20px 22px 18px;
+ border:2px solid #b89a65;
+ border-radius:18px;
+ background:linear-gradient(160deg,#fffaf0 0%,#f5e2b5 100%);
+ color:#44331e;
+ box-shadow:0 16px 38px rgba(20,14,6,.5),inset 0 1px 0 #fffdf4;
+}
+.pwa-modal-card h2{
+ margin:0 0 10px;
+ font-size:17px;
+ font-weight:800;
+ color:#3c2811;
+}
+.pwa-modal-steps{
+ margin:0 0 12px;
+ padding-left:20px;
+ font-size:13.5px;
+ font-weight:600;
+ line-height:1.65;
+ color:#4a371e;
+}
+.pwa-modal-steps li{margin:4px 0}
+.pwa-modal-note{
+ margin:0 0 16px;
+ padding:8px 11px;
+ border-radius:10px;
+ background:rgba(255,250,235,.78);
+ border:1px dashed #c4a66e;
+ font-size:12px;
+ font-weight:600;
+ line-height:1.55;
+ color:#655034;
+}
+.pwa-modal-actions{
+ display:flex;
+ justify-content:flex-end;
+}
+.pwa-modal-actions button{
+ min-height:38px;
+ padding:6px 18px;
+ border:1px solid #3c603e;
+ border-radius:10px;
+ background:linear-gradient(180deg,#4c7a50 0%,#355a39 100%);
+ color:#fffaf0;
+ font-family:inherit;
+ font-size:14px;
+ font-weight:800;
+ cursor:pointer;
+}
+.pwa-modal-actions button:hover{filter:brightness(1.06)}
+
+/* Safe auto-update banner (appears only at safe moments like Title Screen / stage end). */
+#pwaUpdateBanner{
+ position:absolute;
+ left:50%;
+ bottom:calc(var(--fs-safe-bottom) + 14px);
+ transform:translateX(-50%);
+ z-index:240;
+ display:inline-flex;
+ align-items:center;
+ flex-wrap:wrap;
+ justify-content:center;
+ gap:8px 10px;
+ max-width:min(520px,calc(100% - 24px));
+ padding:10px 14px;
+ border:2px solid #759a58;
+ border-radius:16px;
+ background:linear-gradient(160deg,#fffdf3 0%,#f1e5be 100%);
+ color:#3c2a13;
+ font-size:13px;
+ font-weight:700;
+ line-height:1.45;
+ box-shadow:0 12px 28px rgba(24,18,8,.42),inset 0 1px 0 #ffffff;
+}
+#pwaUpdateBanner .pwa-update-actions{
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+}
+#pwaUpdateBanner button{
+ min-height:34px;
+ padding:4px 12px;
+ border-radius:9px;
+ font-family:inherit;
+ font-size:12.5px;
+ font-weight:800;
+ cursor:pointer;
+ touch-action:manipulation;
+}
+#pwaUpdateApply{
+ border:1px solid #385c3b;
+ background:linear-gradient(180deg,#4a7a4f 0%,#335837 100%);
+ color:#fffaf0;
+}
+#pwaUpdateLater{
+ border:1px solid #b89a65;
+ background:#efddb4;
+ color:#4a361d;
+}
+
+/* Subtle non-blocking offline / cache status toast. */
+#pwaStatusToast{
+ position:absolute;
+ left:calc(var(--fs-safe-left) + 14px);
+ bottom:calc(var(--fs-safe-bottom) + 14px);
+ z-index:220;
+ max-width:min(360px,calc(100% - 28px));
+ margin:0;
+ padding:7px 12px;
+ border:1.5px solid #b89a65;
+ border-radius:999px;
+ background:rgba(255,248,226,.94);
+ color:#47341c;
+ font-size:12px;
+ font-weight:700;
+ line-height:1.4;
+ box-shadow:0 6px 18px rgba(24,18,8,.28);
+ pointer-events:none;
+}
+#pwaStatusToast[data-kind="offline"]{
+ border-color:#c68834;
+ background:rgba(255,243,210,.96);
+ color:#6c3e0b;
+}
+#pwaStatusToast[data-kind="ready"]{
+ border-color:#6e9b55;
+ background:rgba(241,250,231,.96);
+ color:#295224;
+}
+
 @media(prefers-reduced-motion:reduce){
- html,body,#fullscreenBtn{transition:none;animation:none!important}
+ html,body,#fullscreenBtn,#pwaInstallBtn{transition:none;animation:none!important}
 }
 </style>
 </head>
@@ -238,10 +461,18 @@ html[data-game-view="game"] #fullscreenBtn{
     <path d="M16 3l3 3-3 3"></path>
     <path d="M8 21l-3-3 3-3"></path>
    </svg>
-   <p class="orientation-title">横画面にしてプレイしてください</p>
-   <p class="orientation-sub">端末を横向きにすると、ゲーム画面全体が見やすく表示されます。</p>
+   <p class="orientation-title">端末を横向きにしてください</p>
+   <p class="orientation-sub">横画面にすると、ゲーム画面全体が見やすく快適にプレイできます。</p>
   </div>
  </div>
+ <button id="pwaInstallBtn" type="button" aria-label="アプリとしてインストール" title="アプリとしてインストール" hidden>
+  <svg class="pwa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+   <path d="M12 3v12"></path>
+   <polyline points="7 10 12 15 17 10"></polyline>
+   <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+  </svg>
+  <span>アプリとしてインストール</span>
+ </button>
  <button id="fullscreenBtn" type="button" aria-pressed="false" aria-label="全画面表示に切り替え (FULLSCREEN)" title="全画面表示に切り替え">
   <svg class="fs-icon fs-icon-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
    <polyline points="15 3 21 3 21 9"></polyline>
@@ -259,8 +490,27 @@ html[data-game-view="game"] #fullscreenBtn{
   <span class="fs-recommend">おすすめ</span>
  </button>
  <p id="fullscreenHint" role="status" aria-live="polite" hidden></p>
+ <div id="pwaUpdateBanner" role="status" aria-live="polite" hidden>
+  <span>新しいバージョンが利用可能です（セーブデータは維持されます）</span>
+  <div class="pwa-update-actions">
+   <button id="pwaUpdateApply" type="button">今すぐ更新</button>
+   <button id="pwaUpdateLater" type="button">あとで</button>
+  </div>
+ </div>
+ <p id="pwaStatusToast" role="status" aria-live="polite" hidden></p>
+</div>
+<div id="pwaInstallModal" role="dialog" aria-modal="true" aria-labelledby="pwaInstallTitle" hidden>
+ <div class="pwa-modal-card">
+  <h2 id="pwaInstallTitle">アプリとしてインストール</h2>
+  <ol id="pwaInstallSteps" class="pwa-modal-steps"></ol>
+  <p id="pwaInstallNote" class="pwa-modal-note"></p>
+  <div class="pwa-modal-actions">
+   <button id="pwaInstallClose" type="button">閉じる</button>
+  </div>
+ </div>
 </div>
 <noscript>このゲームを遊ぶにはJavaScriptを有効にしてください。</noscript>
 <script src="viewport.js"></script>
+<script src="pwa.js"></script>
 </body>
 </html>

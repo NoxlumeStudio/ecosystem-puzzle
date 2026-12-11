@@ -79,31 +79,56 @@
   return /Macintosh/i.test(ua)&&Number(nav.maxTouchPoints||0)>1;
  }
 
- function requestDocumentFullscreen(doc){
+ function isSmartphoneDevice(win,coarse=false){
+  if(!win)return false;
+  const nav=win.navigator;
+  const ua=String((nav&&nav.userAgent)||'');
+  if(/iPhone|iPod|Windows Phone/i.test(ua))return true;
+  if(/Android/i.test(ua)&&/Mobile/i.test(ua))return true;
+  const shortSide=Math.min(
+   Number(win.screen?.width||win.innerWidth||9999),
+   Number(win.screen?.height||win.innerHeight||9999)
+  );
+  return Boolean(coarse&&shortSide<=600);
+ }
+
+ function tryLockLandscape(win){
+  try{
+   const orient=win&&win.screen&&win.screen.orientation;
+   if(orient&&typeof orient.lock==='function'){
+    const res=orient.lock('landscape');
+    if(res&&typeof res.catch==='function')res.catch(()=>{});
+   }
+  }catch(_){}
+ }
+
+ function requestDocumentFullscreen(doc,win){
   const el=doc&&doc.documentElement;
   if(!el)return Promise.reject(new Error('Fullscreen target unavailable'));
+  const onEntered=()=>{if(win)tryLockLandscape(win);};
   try{
    if(typeof el.requestFullscreen==='function'){
     try{
      const result=el.requestFullscreen({navigationUI:'hide'});
      if(result&&typeof result.then==='function'){
-      return result.catch(()=>{
+      return result.then(onEntered,()=>{
        try{
         const retry=el.requestFullscreen();
-        return retry&&typeof retry.then==='function'?retry:Promise.resolve();
+        return retry&&typeof retry.then==='function'?retry.then(onEntered):Promise.resolve().then(onEntered);
        }catch(err){return Promise.reject(err);}
       });
      }
+     onEntered();
      return Promise.resolve();
     }catch(_){
      const retry=el.requestFullscreen();
-     return retry&&typeof retry.then==='function'?retry:Promise.resolve();
+     return retry&&typeof retry.then==='function'?retry.then(onEntered):Promise.resolve().then(onEntered);
     }
    }
    const fn=el.webkitRequestFullscreen||el.mozRequestFullScreen||el.msRequestFullscreen;
    if(typeof fn==='function'){
     const result=fn.call(el);
-    return result&&typeof result.then==='function'?result:Promise.resolve();
+    return result&&typeof result.then==='function'?result.then(onEntered):Promise.resolve().then(onEntered);
    }
    return Promise.reject(new Error('Fullscreen API not supported'));
   }catch(err){
@@ -134,6 +159,7 @@
   const fsEnterIcon=fsBtn?.querySelector?.('.fs-icon-enter');
   const fsExitIcon=fsBtn?.querySelector?.('.fs-icon-exit');
   const fsHint=doc.getElementById('fullscreenHint');
+  const installBtn=doc.getElementById('pwaInstallBtn');
   const pointer=win.matchMedia('(pointer: coarse)');
 
   let scheduled=false;
@@ -155,13 +181,22 @@
    hintTimer=win.setTimeout(()=>{clearHint();},6500);
   }
 
-  function syncFullscreenButtonState(){
+  function shouldHideFullscreenControls(){
    const active=Boolean(getFullscreenElement(doc));
    const standalone=isStandaloneDisplay(win);
    const supported=isFullscreenSupported(doc);
-   // When already launched as a Home Screen Web App on a browser without Fullscreen API,
-   // hide the redundant toggle so the standalone screen stays clean.
-   const hideToggle=standalone&&!supported&&!active;
+   const mobilePwa=standalone&&isSmartphoneDevice(win,pointer.matches);
+   // Smartphone PWA runs full-screen standalone by default: hide fullscreen toggle with zero leftover space.
+   // PC browser, PC PWA, and smartphone browsers keep the fullscreen toggle available.
+   const hideToggle=(mobilePwa&&!active)||(standalone&&!supported&&!active);
+   return {active,standalone,supported,mobilePwa,hideToggle};
+  }
+
+  function syncFullscreenButtonState(){
+   const {active,standalone,mobilePwa,hideToggle}=shouldHideFullscreenControls();
+   doc.documentElement.dataset.pwaMode=standalone?'standalone':'browser';
+   doc.documentElement.dataset.mobilePwa=mobilePwa?'true':'false';
+   if(mobilePwa)tryLockLandscape(win);
    if(fsBtn){
     fsBtn.hidden=hideToggle;
     fsBtn.setAttribute('aria-pressed',String(active));
@@ -191,8 +226,9 @@
   }
 
   function syncButtonPlacement(next,active,hideToggle){
-   if(next.mode==='portrait'||currentView!=='title'||!fsBtn||fsBtn.hidden){
+   if(next.mode==='portrait'||currentView!=='title'){
     if(fsBtn){fsBtn.style.top='';fsBtn.style.right='';}
+    if(installBtn){installBtn.style.top='';installBtn.style.left='';}
     if(fsHint){
      if(currentView==='game'&&!fsHint.hidden&&next.mode!=='portrait'){
       const vpRect=viewport.getBoundingClientRect();
@@ -209,45 +245,74 @@
     sendViewportMeta(active,hideToggle);
     return;
    }
-   fsBtn.style.top='';
-   fsBtn.style.right='';
+
    const vpRect=viewport.getBoundingClientRect();
    const vpWidth=vpRect.width||next.availableWidth+next.insets.left+next.insets.right;
-   const btnRect=fsBtn.getBoundingClientRect();
-   const btnWidth=btnRect.width||156;
-   const btnHeight=btnRect.height||44;
    const frameRight=next.left+next.scaledWidth;
+   const safeLeft=next.insets.left;
    const safeRight=next.insets.right;
    const safeTop=next.insets.top;
    const rightGutter=Math.max(0,vpWidth-safeRight-frameRight);
-   let targetRight=safeRight+24;
+   const leftGutter=Math.max(0,next.left-safeLeft);
 
-   // Align with the title card's right edge when there is vertical room above it;
-   // on short mobile landscape screens, place snugly beside the frame in the right gutter.
    const titlePad=Math.max(28,Math.min(64,next.logicalWidth*0.056));
    const titleStageW=Math.min(next.logicalWidth-titlePad,(next.logicalHeight-titlePad)*1671/941,1160);
    const titleStageH=titleStageW*941/1671;
    const titleTopInVp=next.top+((next.logicalHeight-titleStageH)/2)*next.scale;
+   const titleLeftInVp=next.left+((next.logicalWidth-titleStageW)/2)*next.scale;
    const titleRightInVp=next.left+((next.logicalWidth+titleStageW)/2)*next.scale;
    const baseTop=safeTop+(vpRect.height<=430?8:12);
-   if(titleTopInVp>=baseTop+btnHeight+12){
-    const desiredRight=Math.round(vpWidth-titleRightInVp);
-    targetRight=Math.max(safeRight+24,Math.min(vpWidth-next.insets.left-btnWidth-12,desiredRight));
-   }else if(rightGutter>=btnWidth+20){
-    const desiredLeft=Math.round(frameRight+12);
-    targetRight=Math.max(safeRight+16,Math.round(vpWidth-(desiredLeft+btnWidth)));
+
+   if(fsBtn&&!fsBtn.hidden){
+    fsBtn.style.top='';
+    fsBtn.style.right='';
+    const btnRect=fsBtn.getBoundingClientRect();
+    const btnWidth=btnRect.width||156;
+    const btnHeight=btnRect.height||44;
+    let targetRight=safeRight+24;
+    if(titleTopInVp>=baseTop+btnHeight+12){
+     const desiredRight=Math.round(vpWidth-titleRightInVp);
+     targetRight=Math.max(safeRight+24,Math.min(vpWidth-safeLeft-btnWidth-12,desiredRight));
+    }else if(rightGutter>=btnWidth+20){
+     const desiredLeft=Math.round(frameRight+12);
+     targetRight=Math.max(safeRight+16,Math.round(vpWidth-(desiredLeft+btnWidth)));
+    }else{
+     targetRight=safeRight+16;
+    }
+    fsBtn.style.right=`${targetRight}px`;
+    if(fsHint){
+     fsHint.style.right=`${targetRight}px`;
+     if(!fsHint.hidden){
+      const updatedRect=fsBtn.getBoundingClientRect();
+      fsHint.style.top=`${Math.round(updatedRect.bottom-vpRect.top+8)}px`;
+     }
+    }
    }else{
-    targetRight=safeRight+16;
+    if(fsBtn){fsBtn.style.top='';fsBtn.style.right='';}
+    if(fsHint){fsHint.style.top='';fsHint.style.right='';}
    }
 
-   fsBtn.style.right=`${targetRight}px`;
-   if(fsHint){
-    fsHint.style.right=`${targetRight}px`;
-    if(!fsHint.hidden){
-     const updatedRect=fsBtn.getBoundingClientRect();
-     fsHint.style.top=`${Math.round(updatedRect.bottom-vpRect.top+8)}px`;
+   if(installBtn&&!installBtn.hidden){
+    installBtn.style.top='';
+    installBtn.style.left='';
+    const iRect=installBtn.getBoundingClientRect();
+    const iWidth=iRect.width||190;
+    const iHeight=iRect.height||44;
+    let targetLeft=safeLeft+24;
+    if(titleTopInVp>=baseTop+iHeight+12){
+     const desiredLeft=Math.round(titleLeftInVp);
+     targetLeft=Math.max(safeLeft+24,Math.min(vpWidth-safeRight-iWidth-12,desiredLeft));
+    }else if(leftGutter>=iWidth+20){
+     targetLeft=Math.max(safeLeft+16,Math.round(next.left-iWidth-12));
+    }else{
+     targetLeft=safeLeft+16;
     }
+    installBtn.style.left=`${targetLeft}px`;
+   }else if(installBtn){
+    installBtn.style.top='';
+    installBtn.style.left='';
    }
+
    sendViewportMeta(active,hideToggle);
   }
 
@@ -325,7 +390,7 @@
     return;
    }
    try{
-    await requestDocumentFullscreen(doc);
+    await requestDocumentFullscreen(doc,win);
    }catch(_){
     if(isIosDevice(win)){
      showHint('全画面表示に切り替えられませんでした。共有ボタン（□↑）→「ホーム画面に追加」から起動すると全画面で遊べます。（このまま通常表示でもプレイできます）');
@@ -381,12 +446,11 @@
    update,
    toggleFullscreen,
    getState:()=>{
-    const active=Boolean(getFullscreenElement(doc));
-    const hideInGameFs=isStandaloneDisplay(win)&&!isFullscreenSupported(doc)&&!active;
-    return {view:currentView,fullscreen:active,hideInGameFs,layout:lastLayout};
+    const {active,standalone,mobilePwa,hideToggle}=shouldHideFullscreenControls();
+    return {view:currentView,fullscreen:active,standalone,mobilePwa,hideInGameFs:hideToggle,layout:lastLayout};
    }
   };
  }
 
- return {REFERENCE,layout,getFullscreenElement,isFullscreenSupported,isStandaloneDisplay,isIosDevice,mount};
+ return {REFERENCE,layout,getFullscreenElement,isFullscreenSupported,isStandaloneDisplay,isIosDevice,isSmartphoneDevice,tryLockLandscape,mount};
 });
